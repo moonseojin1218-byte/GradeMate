@@ -5,6 +5,8 @@ import hashlib
 import secrets
 import hmac
 from datetime import datetime
+from PIL import Image
+import pytesseract
 
 st.set_page_config(
     page_title="GradeMate",
@@ -317,7 +319,6 @@ if selected_id is not None:
 
                 conn.commit()
                 st.success("정답 저장 완료!")
-
             else:
                 st.warning("정답을 입력해 주세요.")
 
@@ -349,20 +350,49 @@ if selected_id is not None:
 st.divider()
 
 # =========================
-# 4. 시험지 촬영
+# 4. 시험지 촬영 및 OCR
 # =========================
 
-st.header("4. 📸 시험지 촬영")
+st.header("4. 📸 시험지 촬영 및 글자 인식")
 
 photo = st.camera_input("시험지 촬영")
 
 if photo is not None:
-    st.success("시험지 사진이 업로드됐습니다.")
+
+    image = Image.open(photo).convert("RGB")
+
     st.image(
-        photo,
+        image,
         caption="촬영한 시험지",
         use_container_width=True
     )
+
+    if st.button("사진에서 글자 읽기"):
+
+        try:
+            with st.spinner("글자를 읽는 중입니다..."):
+
+                extracted_text = pytesseract.image_to_string(
+                    image,
+                    lang="kor+eng"
+                )
+
+            st.subheader("인식된 글자")
+
+            if extracted_text.strip():
+                st.text_area(
+                    "OCR 결과",
+                    extracted_text,
+                    height=250
+                )
+            else:
+                st.warning(
+                    "글자를 인식하지 못했습니다. "
+                    "사진을 밝고 선명하게 다시 촬영해 주세요."
+                )
+
+        except Exception as e:
+            st.error(f"OCR 오류: {e}")
 
 st.divider()
 
@@ -448,7 +478,6 @@ if selected_id is not None:
 
                 for item in wrong:
                     st.error(item)
-
             else:
                 st.success("모든 문제를 맞혔습니다!")
 
